@@ -1,0 +1,365 @@
+```html
+<html>
+<head>
+
+<meta charset="UTF-8">
+<title>Payslip Generator</title>
+
+<!-- Excel Reader Library -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+
+/* PAGE */
+
+body{
+font-family:"Segoe UI", Arial, sans-serif;
+background:#eef1f5;
+margin:0;
+padding:40px;
+}
+
+/* HEADER */
+
+.header{
+display:flex;
+align-items:center;
+gap:15px;
+margin-bottom:25px;
+}
+
+.logo{
+height:55px;
+}
+
+.title{
+font-size:22px;
+font-weight:600;
+color:#333;
+}
+
+/* CARD */
+
+.container{
+background:white;
+padding:35px;
+max-width:1100px;
+margin:auto;
+border-radius:10px;
+box-shadow:0 2px 12px rgba(0,0,0,0.08);
+}
+
+/* SECTIONS */
+
+.section{
+margin-top:30px;
+}
+
+.section h3{
+font-size:16px;
+margin-bottom:10px;
+color:#444;
+}
+
+/* INPUT */
+
+input{
+width:100%;
+padding:10px;
+margin:5px 0 15px 0;
+border:1px solid #d6d9de;
+border-radius:6px;
+font-size:14px;
+box-sizing:border-box;
+}
+
+/* ROW */
+
+.row{
+display:flex;
+gap:25px;
+}
+
+.col{
+flex:1;
+}
+
+/* BUTTONS */
+
+button{
+padding:10px 20px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-size:14px;
+transition:0.2s;
+}
+
+button:hover{
+opacity:0.9;
+}
+
+.upload{
+background:#c8a97e;
+color:white;
+}
+
+.generate{
+background:#b8956d;
+color:white;
+margin-right:10px;
+}
+
+.reset{
+background:#e7d8c4;
+color:#333;
+}
+
+/* LOADER OVERLAY */
+
+#loader{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(255,255,255,0.85);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:9999;
+backdrop-filter:blur(2px);
+}
+
+/* LOADER CARD */
+
+.loader-card{
+background:white;
+padding:50px 60px;
+border-radius:20px;
+box-shadow:0 6px 20px rgba(0,0,0,0.08);
+text-align:center;
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+/* LOGO WRAPPER */
+
+.logo-container{
+position:relative;
+width:110px;
+height:100px;
+margin-bottom:20px;
+}
+
+/* SHAPES */
+
+.shape-dark{
+position:absolute;
+left:5px;
+top:25px;
+width:55px;
+height:65px;
+background:#1a233a;
+clip-path:polygon(0% 0%,100% 25%,100% 100%,0% 75%);
+animation:bounce 2s infinite;
+}
+
+.shape-medium{
+position:absolute;
+left:52px;
+top:32px;
+width:35px;
+height:35px;
+background:#7ba6c9;
+animation:bounce 2s infinite 0.3s;
+}
+
+.shape-light{
+position:absolute;
+right:5px;
+top:15px;
+width:25px;
+height:25px;
+background:#a9c7e3;
+animation:bounce 2s infinite 0.6s;
+}
+
+.loading-text{
+color:#666;
+font-size:15px;
+}
+
+/* ANIMATION */
+
+@keyframes bounce{
+0%,100%{transform:translateY(0);}
+50%{transform:translateY(-6px);}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- LOADER -->
+
+<div id="loader">
+
+<div class="loader-card">
+
+<div class="logo-container">
+<div class="shape-dark"></div>
+<div class="shape-medium"></div>
+<div class="shape-light"></div>
+</div>
+
+<div class="loading-text">Generating Payslip...</div>
+
+</div>
+
+</div>
+
+
+<!-- DASHBOARD -->
+
+<div class="container">
+
+<div class="header">
+
+<img src="wilotus.png" class="logo">
+
+<div class="title">Payslip Generator Dashboard</div>
+
+</div>
+
+
+<div class="section">
+
+<h3>Upload Salary Excel</h3>
+
+<input type="file" id="excelFile">
+
+<button class="upload" onclick="uploadExcel()">Upload Excel</button>
+
+</div>
+
+
+<div class="section">
+
+<h3>Generate Employee Payslip</h3>
+
+<div class="row">
+
+<div class="col">
+<label>Employee ID</label>
+<input type="text" id="empid">
+</div>
+
+<div class="col">
+<label>Select Month</label>
+<input type="month" id="month">
+</div>
+
+</div>
+
+<button class="generate" onclick="generatePayslip()">Generate Payslip</button>
+<button class="reset" onclick="location.reload()">Reset</button>
+
+</div>
+
+</div>
+
+
+<script>
+
+/* Excel Data Store */
+
+let salaryData = [];
+
+
+/* Upload Excel */
+
+function uploadExcel(){
+
+let file=document.getElementById("excelFile").files[0];
+
+if(!file){
+alert("Please select Excel file");
+return;
+}
+
+let reader=new FileReader();
+
+reader.onload=function(e){
+
+let data=new Uint8Array(e.target.result);
+
+let workbook=XLSX.read(data,{type:'array'});
+
+let sheet=workbook.Sheets[workbook.SheetNames[0]];
+
+salaryData=XLSX.utils.sheet_to_json(sheet);
+
+console.log("Excel Data Loaded:");
+console.log(salaryData);
+
+alert("Excel Loaded Successfully");
+
+};
+
+reader.readAsArrayBuffer(file);
+
+}
+
+
+/* Generate Payslip */
+
+function generatePayslip(){
+
+let empid=document.getElementById("empid").value.trim();
+let month=document.getElementById("month").value;
+
+if(empid=="" || month==""){
+alert("Enter Employee ID and Month");
+return;
+}
+
+if(salaryData.length===0){
+alert("Upload Excel first");
+return;
+}
+
+/* Search Employee */
+
+let employee=salaryData.find(row => row["Emp Code"]==empid);
+
+console.log("Employee Found:",employee);
+
+/* SHOW LOADER */
+
+let loader=document.getElementById("loader");
+
+loader.style.display="flex";
+
+setTimeout(function(){
+
+loader.style.display="none";
+
+if(employee){
+alert("Employee Found: "+employee["Employee Name"]);
+}else{
+alert("Employee Not Found");
+}
+
+},2000);
+
+}
+
+</script>
+
+</body>
+</html>
+```
